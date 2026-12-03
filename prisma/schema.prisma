@@ -1,0 +1,46 @@
+// Prisma schema: describes our database tables and how they relate.
+// After changing this file run: npm run prisma:migrate -- --name <change-name>
+
+generator client {
+  provider     = "prisma-client"
+  // The generated, fully typed client is written here (ignored by git).
+  output       = "../src/generated/prisma"
+  // NestJS compiles to CommonJS, so generate a CommonJS client.
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String   @unique // unique index: no two users with the same email
+  password  String // bcrypt hash, never the plain-text password
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  notes Note[] // one user has many notes
+
+  @@map("users")
+}
+
+model Note {
+  id        String   @id @default(uuid()) @db.Uuid
+  title     String
+  content   String
+  category  String?
+  isPinned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String @db.Uuid
+  // Foreign key to users.id. onDelete: Cascade = deleting a user deletes their notes.
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Every query filters by userId, so we index the common combinations.
+  @@index([userId, createdAt])
+  @@index([userId, category])
+  @@index([userId, isPinned])
+  @@map("notes")
+}
